@@ -1,102 +1,205 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Beam Analysis Plot</title>
-</head>
-<body>
-    <form>
-        <table>
-            <tr>
-                <td>Condition</td>
-                <td>
-                    <select name="condition" id="condition">
-                        <option value="simply-supported">Simply Supported</option>
-                        <option value="two-span-unequal">Two Span Unequal</option>
-                    </select>
-                </td>
-            </tr>
-            <tr>
-                <td>Load Force (w)</td>
-                <td><input type="text" id="w"> kN/m</td>
-            </tr>
-            <tr>
-                <td>Primary Span (L1)</td>
-                <td><input type="text" id="primarySpan" value="4"> m</td>
-            </tr>
-            <tr>
-                <td>Secondary Span (L2)</td>
-                <td><input type="text" id="secondarySpan" value=""> m</td>
-            </tr>
-            <tr>
-                <td colspan="2"><hr></td>
-            </tr>
-            <tr>
-                <td>j2</td>
-                <td><input type="text" id="j2" value="2"></td>
-            </tr>
-            <tr>
-                <td>Bending Stiffnes (EI)</td>
-                <td><input type="text" id="EI" value="3150000000000"> Nmm<sup>2</sup></td>
-            </tr>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Beam <span>Analysis</span></h1>
+    </header>
 
-            <tr>
-                <td colspan="2"><hr></td>
-            </tr>
+    <div class="wrapper">
+      <!-- ======= Sidebar ======= -->
+      <aside>
+        <div class="field-group">
+          <div class="section-label">Condition</div>
+          <select id="condition" name="condition">
+            <option value="simply-supported">Simply Supported</option>
+            <option value="two-span-unequal">Two Span Unequal</option>
+          </select>
+          <div class="condition-pills">
+            <div class="pill active" data-value="simply-supported">
+              <span class="pill-text">Simply Supported</span>
+            </div>
+            <div class="pill" data-value="two-span-unequal">
+              <span class="pill-text">Two Span Unequal</span>
+            </div>
+          </div>
+        </div>
 
-            <tr>
-                <td colspan="2" style="text-align: center;">
-                    <button type="button" id="calculate">Calculate</button>
-                </td>
-            </tr>
-        </table>
-    </form>
-    <canvas id="deflection_plot"></canvas>
-    <canvas id="shear_force_plot"></canvas>
-    <canvas id="bending_moment_plot"></canvas>
+        <div class="field-group">
+          <div class="section-label">Loading</div>
+          <div class="field">
+            <label>Load Force (w)</label>
+            <input type="text" id="w" value="10" placeholder="e.g. 10" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="section-label">Geometry</div>
+          <div class="field">
+            <label>Primary Span (L1)</label>
+            <input
+              type="text"
+              id="primarySpan"
+              value="4"
+              placeholder="e.g. 4"
+            />
+          </div>
+          <div class="field" id="l2-field">
+            <label>Secondary Span (L2)</label>
+            <input
+              type="text"
+              id="secondarySpan"
+              value="3"
+              placeholder="e.g. 3"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="section-label">Material Properties</div>
+          <div class="field">
+            <label>Bending Stiffness (EI)</label>
+            <input
+              type="text"
+              id="EI"
+              value="3150000000000"
+              placeholder="N.mm²"
+            />
+          </div>
+          <div class="field">
+            <label>j2</label>
+            <input type="text" id="j2" value="2" />
+          </div>
+        </div>
+
+        <button class="btn-calculate" id="calculate">Calculate</button>
+      </aside>
+
+      <!-- ======= Chart Results ======= -->
+      <main class="results-panel" id="results-panel">
+        <div class="empty-state" id="empty-state">
+          <p>Input parameters and click Calculate</p>
+        </div>
+
+        <div id="charts-container" style="display: none">
+          <div class="chart-block">
+            <div class="chart-title deflection">Deflection</div>
+            <div class="chart-wrapper">
+              <canvas id="deflection_plot"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-title shear">Shear Force</div>
+            <div class="chart-wrapper">
+              <canvas id="shear_force_plot"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-title bending">Bending Moment</div>
+            <div class="chart-wrapper">
+              <canvas id="bending_moment_plot"></canvas>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
 
     <script src="js/beam-analysis.js"></script>
     <script src="js/analysis-plotter.js"></script>
 
     <script>
-        /**
-         * Get float value of specified field
-         */
-        function floatVal(id) {
-            return parseFloat(
-                document.getElementById(id).value
-            );
-        }
+      const pills = document.querySelectorAll(".pill");
+      const conditionSelect = document.getElementById("condition");
 
-        function stringVal(id) {
-            return document.getElementById(id).value;
-        }
+      pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          pills.forEach((p) => p.classList.remove("active"));
+          pill.classList.add("active");
+          conditionSelect.value = pill.dataset.value;
+        });
+      });
 
-        document.getElementById('calculate').addEventListener('click', function(e) {
-            var beam = new Beam();
+      /**
+       * Get float value of specified field
+       */
+      function floatVal(id) {
+        return parseFloat(document.getElementById(id).value);
+      }
 
-            beam.primarySpan    = floatVal('primarySpan');
-            beam.secondarySpan  = floatVal('secondarySpan');
-            beam.material       = new Material('No Name', {
-                EI : floatVal('EI')
-            });
+      function stringVal(id) {
+        return document.getElementById(id).value;
+      }
 
-            var plotter = {
-                deflection      : new AnalysisPlotter('deflection_plot'),
-                shearForce      : new AnalysisPlotter('shear_force_plot'),
-                bendingMoment   : new AnalysisPlotter('bending_moment_plot')
-            }
+      document
+        .getElementById("calculate")
+        .addEventListener("click", function (e) {
+          var beam = new Beam();
 
-            var beamAnalysis        = new BeamAnalysis();
-            var deflectionData      = beamAnalysis.getDeflection(beam, floatVal('w'), stringVal('condition'));
-            var bendingMomentData   = beamAnalysis.getBendingMoment(beam, floatVal('w'), stringVal('condition'));
-            var shearForceData      = beamAnalysis.getShearForce(beam, floatVal('w'), stringVal('condition'));
+          beam.primarySpan = floatVal("primarySpan");
+          beam.secondarySpan = floatVal("secondarySpan");
+          beam.material = new Material("No Name", {
+            EI: floatVal("EI"),
+          });
 
-            plotter.deflection.plot(deflectionData);
-            plotter.shearForce.plot(shearForceData);
-            plotter.bendingMoment.plot(bendingMomentData);
+          const condition = stringVal("condition");
+          const w = floatVal("w");
+
+          if (
+            isNaN(beam.primarySpan) ||
+            isNaN(w) ||
+            w <= 0 ||
+            beam.primarySpan <= 0
+          ) {
+            alert("Please enter valid positive values");
+            return;
+          }
+          if (
+            condition === "two-span-unequal" &&
+            (isNaN(beam.secondarySpan) || beam.secondarySpan <= 0)
+          ) {
+            alert("Please enter a valid secondary span");
+            return;
+          }
+
+          // Show charts
+          document.getElementById("empty-state").style.display = "none";
+          document.getElementById("charts-container").style.display = "block";
+
+          var plotter = {
+            deflection: new AnalysisPlotter("deflection_plot"),
+            shearForce: new AnalysisPlotter("shear_force_plot"),
+            bendingMoment: new AnalysisPlotter("bending_moment_plot"),
+          };
+
+          var beamAnalysis = new BeamAnalysis();
+          var deflectionData = beamAnalysis.getDeflection(
+            beam,
+            w,
+            stringVal("condition"),
+          );
+          var bendingMomentData = beamAnalysis.getBendingMoment(
+            beam,
+            w,
+            stringVal("condition"),
+          );
+          var shearForceData = beamAnalysis.getShearForce(
+            beam,
+            w,
+            stringVal("condition"),
+          );
+
+          plotter.deflection.plot(deflectionData);
+          plotter.shearForce.plot(shearForceData);
+          plotter.bendingMoment.plot(bendingMomentData);
         });
     </script>
-</body>
+  </body>
 </html>
